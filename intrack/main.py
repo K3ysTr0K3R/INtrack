@@ -12,6 +12,10 @@ except ImportError:
 
 import os
 import sys
+
+if __name__ == '__main__':
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 import random
 import socket
 import urllib3
@@ -38,6 +42,8 @@ from intrack.lib.hostname_handler import get_hostname
 from intrack.lib.http_handler import http_https
 from intrack.lib.camera import mass_camera_detect
 from intrack.lib.iot.exploits import all_exploits
+
+from intrack.lib.version_handler import get_service_version
 
 console = Console()
 
@@ -174,6 +180,14 @@ def process_ip(ip, kwargs):
     open_ports = [port for port in ports if check_port(ip, port, port_timeout)]
     if not open_ports:
         return None
+
+    if kwargs.get("port"):
+        for port in open_ports:
+            info = get_service_version(ip, port, timeout=port_timeout)
+            if info and info['service'] != 'unknown':
+                print_colour(f"[+] {ip}:{port} - {info['service']} {info['version']}")
+            elif info and info['raw_banner']:
+                print_colour(f"[+] {ip}:{port} - raw banner: {info['raw_banner'][:100]}...")
 
     backdoor_checks = parse_comma_separated_args(kwargs["backdoor"])
     vuln_checks = parse_comma_separated_args(kwargs["vuln"])
